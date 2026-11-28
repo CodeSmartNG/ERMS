@@ -5,9 +5,8 @@ import { useApi } from '@/hooks/useApi';
 import { electionsApi, partiesApi, candidatesApi } from '@/services/api';
 
 export default function CandidatesPage() {
+  // ⬇️ FIXED: unwrapped partiesApi and added fallback arrays to prevent crashes
   const electionsApiRes = useApi(() => electionsApi.list().then(r => r.data.elections || []), [], { initial: [] });
-  
-  // ⬇️ FIXED: partiesApi.list() returns the array directly now
   const partiesApiRes = useApi(() => partiesApi.list(), [], { initial: [] });
   
   const [electionId, setElectionId] = useState('');
@@ -52,7 +51,8 @@ export default function CandidatesPage() {
         <label className="label">Select Election to view/add candidates</label>
         <select className="input max-w-md" value={electionId} onChange={e => setElectionId(e.target.value)}>
           <option value="">Select election…</option>
-          {electionsApiRes.data.map(el => (
+          {/* Added || [] safety here */}
+          {(electionsApiRes.data || []).map(el => (
             <option key={el._id} value={el._id}>{el.title}</option>
           ))}
         </select>
@@ -67,7 +67,8 @@ export default function CandidatesPage() {
                 <label className="label">Political Party</label>
                 <select required className="input" value={partyId} onChange={e => setPartyId(e.target.value)}>
                   <option value="">Select party…</option>
-                  {partiesApiRes.data.map(p => (
+                  {/* Added || [] safety here */}
+                  {(partiesApiRes.data || []).map(p => (
                     <option key={p._id} value={p._id}>{p.code} - {p.name}</option>
                   ))}
                 </select>
@@ -97,9 +98,10 @@ export default function CandidatesPage() {
           <div className="card overflow-hidden">
             <div className="card-header">
               <h2 className="text-base font-semibold">Registered Candidates</h2>
-              <span className="text-xs text-slate-500">{candidatesApiRes.data.length} candidates</span>
+              <span className="text-xs text-slate-500">{(candidatesApiRes.data || []).length} candidates</span>
             </div>
-            {candidatesApiRes.data.length === 0 ? (
+            {/* Added || [] safety here */}
+            {(candidatesApiRes.data || []).length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">No candidates yet. Add one above.</div>
             ) : (
               <table className="w-full text-sm">
@@ -111,7 +113,7 @@ export default function CandidatesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {candidatesApiRes.data.map(c => (
+                  {(candidatesApiRes.data || []).map(c => (
                     <tr key={c._id}>
                       <td className="px-4 py-3 font-medium text-slate-900 flex items-center gap-2">
                         <Users className="h-4 w-4 text-slate-400" />
