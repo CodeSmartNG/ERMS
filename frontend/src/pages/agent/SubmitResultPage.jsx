@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, ArrowLeft, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Camera, ArrowLeft, Loader2, CheckCircle2, AlertCircle, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '@/services/api';
 import { enqueue } from '@/services/offlineQueue';
@@ -10,9 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 // ⬇️ NEW: Helper to capture GPS safely
 function getGpsLocation() {
   return new Promise((resolve) => {
-    if (!navigator.geolocation) {
-      return resolve(null);
-    }
+    if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         resolve({
@@ -23,9 +21,9 @@ function getGpsLocation() {
       },
       (error) => {
         console.warn('GPS Error:', error.message);
-        resolve(null); // Never block submission on GPS error
+        resolve(null);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
     );
   });
 }
@@ -39,6 +37,7 @@ export default function SubmitResultPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [gettingGps, setGettingGps] = useState(false); // ⬅️ NEW: Visual feedback
   const [done, setDone] = useState(null);
 
   const [electionId, setElectionId] = useState('');
@@ -89,10 +88,13 @@ export default function SubmitResultPage() {
   async function onSubmit(e) {
     e.preventDefault();
     if (!valid || submitting) return;
+    
     setSubmitting(true);
+    setGettingGps(true);
 
-    // ⬇️ NEW: Capture GPS safely before building payload
+    // Capture GPS (may take up to 20 seconds, or resolve null)
     const gpsData = await getGpsLocation();
+    setGettingGps(false);
 
     const payload = {
       election: electionId,
@@ -105,18 +107,16 @@ export default function SubmitResultPage() {
       idempotencyKey: crypto.randomUUID(),
       capturedAt: new Date().toISOString(),
       notes: notes || undefined,
-      gps: gpsData ? JSON.stringify(gpsData) : undefined, // ⬅️ NEW: Add GPS to payload
+      gps: gpsData ? JSON.stringify(gpsData) : undefined,
     };
 
     try {
       const record = await enqueue({
         kind: 'result',
-        // ⬇️ We keep the stringified partyVotes and gps in the payload
         payload: { ...payload, partyVotes: JSON.stringify(payload.partyVotes) },
         evidenceFiles: [{ blob: photo.blob, name: photo.name }],
       });
       
-      // Always flush - the sync service will handle offline gracefully
       flushQueue().catch(() => {});
       
       setDone(record);
@@ -200,7 +200,13 @@ export default function SubmitResultPage() {
             </div>
 
             <button type="submit" disabled={!valid || submitting} className="btn-primary w-full">
-              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : 'Submit result'}
+              {gettingGps ? (
+                <><MapPin className="h-4 w-4 animate-bounce" /> Getting GPS…</>
+              ) : submitting ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</>
+              ) : (
+                'Submit result'
+              )}
             </button>
           </>
         )}
