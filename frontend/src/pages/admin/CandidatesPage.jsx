@@ -6,14 +6,14 @@ import { electionsApi, partiesApi, candidatesApi } from '@/services/api';
 
 export default function CandidatesPage() {
   const electionsApiRes = useApi(() => electionsApi.list().then(r => r.data.elections || []), [], { initial: [] });
-  const partiesApiRes = useApi(() => partiesApi.list().then(r => r.data.parties || []), [], { initial: [] });
+  
+  // ⬇️ FIXED: partiesApi.list() returns the array directly now
+  const partiesApiRes = useApi(() => partiesApi.list(), [], { initial: [] });
   
   const [electionId, setElectionId] = useState('');
   const [partyId, setPartyId] = useState('');
   
-  // ⬇️ CHANGED to a single `name` field to match backend
   const [name, setName] = useState('');
-  // ⬇️ ADDED position field
   const [position, setPosition] = useState('PRESIDENT'); 
   const [busy, setBusy] = useState(false);
 
@@ -27,7 +27,6 @@ export default function CandidatesPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      // ⬇️ Send `name` and `position` instead of `firstName`/`lastName`
       await candidatesApi.create({ 
         election: electionId, 
         party: partyId, 
