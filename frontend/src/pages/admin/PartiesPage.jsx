@@ -5,7 +5,9 @@ import { useApi } from '@/hooks/useApi';
 import { partiesApi } from '@/services/api';
 
 export default function PartiesPage() {
-  const listApi = useApi(() => partiesApi.list().then(r => r.data.parties), [], { initial: [] });
+  // ⬇️ FIXED — Removed `.then(r => r.data.parties)` because the API now returns the array directly
+  const listApi = useApi(() => partiesApi.list(), [], { initial: [] });
+  
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -67,12 +69,21 @@ export default function PartiesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {listApi.data.map((p) => (
-              <tr key={p._id}>
-                <td className="px-4 py-3 font-semibold text-slate-900">{p.code}</td>
-                <td className="px-4 py-3 text-slate-600">{p.name}</td>
+            {/* ⬇️ NEW — Empty state message */}
+            {listApi.data.length === 0 ? (
+              <tr>
+                <td colSpan="2" className="px-4 py-8 text-center text-sm text-slate-500">
+                  No parties yet. Add one above.
+                </td>
               </tr>
-            ))}
+            ) : (
+              listApi.data.map((p) => (
+                <tr key={p._id}>
+                  <td className="px-4 py-3 font-semibold text-slate-900">{p.code}</td>
+                  <td className="px-4 py-3 text-slate-600">{p.name}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
