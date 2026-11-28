@@ -113,15 +113,13 @@ export default function DashboardState() {
 
       {data && (
         <>
-          {/* ⬇️ NEW: Live GPS Map */}
-          {liveResults.length > 0 && (
-            <div>
-              <h2 className="mb-2 text-sm font-semibold text-slate-700">
-                Live Agent Locations ({liveResults.length} PUs reporting)
-              </h2>
-              <LiveMap results={liveResults} />
-            </div>
-          )}
+          {/* ⬇️ NEW: Live GPS Map (Always visible) */}
+<div>
+  <h2 className="mb-2 text-sm font-semibold text-slate-700">
+    Live Agent Locations ({liveResults.length} PUs reporting)
+  </h2>
+  <LiveMap results={liveResults} />
+</div>
 
           {/* Summary */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
