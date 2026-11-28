@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useApi } from '@/hooks/useApi';
-import { partiesApi } from '@/services/api';
+import api from '@/services/api';
 
 export default function PartiesPage() {
-  // ⬇️ FIXED — Removed `.then(r => r.data.parties)` because the API now returns the array directly
-  const listApi = useApi(() => partiesApi.list(), [], { initial: [] });
+  const [parties, setParties] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -15,14 +15,34 @@ export default function PartiesPage() {
   const [name, setName] = useState('');
   const [abbreviation, setAbbreviation] = useState('');
 
+  async function loadParties() {
+    setLoading(true);
+    try {
+      const res = await api.get('/parties');
+      // This handles BOTH formats: if it's an array, use it. If it's {parties: [...]}, use that.
+      const data = Array.isArray(res.data) ? res.data : (res.data.parties || []);
+      setParties(data);
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.error || 'Failed to load parties');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadParties();
+  }, []);
+
   async function handleCreate(e) {
     e.preventDefault();
     setBusy(true);
     try {
-      await partiesApi.create({ code, name, abbreviation });
+      await api.post('/parties', { code, name, abbreviation });
       toast.success('Party created');
       setShowForm(false);
-      listApi.refetch();
+      setCode(''); setName(''); setAbbreviation('');
+      loadParties(); // Refresh the list
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to create');
     } finally { setBusy(false); }
@@ -60,33 +80,38 @@ export default function PartiesPage() {
         </form>
       )}
 
-      <div className="card overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">Code</th>
-              <th className="px-4 py-3 text-left font-medium">Name</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {/* ⬇️ NEW — Empty state message */}
-            {listApi.data.length === 0 ? (
+      {loading ? (
+        <div className="card p-8 text-center text-sm text-slate-500">Loading parties...</div>
+      ) : error ? (
+        <div className="card p-8 text-center text-sm text-red-600">{error}</div>
+      ) : (
+        <div className="card overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <td colSpan="2" className="px-4 py-8 text-center text-sm text-slate-500">
-                  No parties yet. Add one above.
-                </td>
+                <th className="px-4 py-3 text-left font-medium">Code</th>
+                <th className="px-4 py-3 text-left font-medium">Name</th>
               </tr>
-            ) : (
-              listApi.data.map((p) => (
-                <tr key={p._id}>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{p.code}</td>
-                  <td className="px-4 py-3 text-slate-600">{p.name}</td>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {parties.length === 0 ? (
+                <tr>
+                  <td colSpan="2" className="px-4 py-8 text-center text-sm text-slate-500">
+                    No parties yet. Add one above.
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                parties.map((p) => (
+                  <tr key={p._id}>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{p.code}</td>
+                    <td className="px-4 py-3 text-slate-600">{p.name}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
