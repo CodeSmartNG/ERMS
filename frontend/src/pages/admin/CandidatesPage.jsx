@@ -1,32 +1,64 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { useApi } from '@/hooks/useApi';
-import { electionsApi, partiesApi, candidatesApi } from '@/services/api';
+import api from '@/services/api';
 
 export default function CandidatesPage() {
-  // ⬇️ FIXED: unwrapped partiesApi and added fallback arrays to prevent crashes
-  const electionsApiRes = useApi(() => electionsApi.list().then(r => r.data.elections || []), [], { initial: [] });
-  const partiesApiRes = useApi(() => partiesApi.list(), [], { initial: [] });
-  
+  const [elections, setElections] = useState([]);
+  const [parties, setParties] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const [electionId, setElectionId] = useState('');
   const [partyId, setPartyId] = useState('');
-  
   const [name, setName] = useState('');
-  const [position, setPosition] = useState('PRESIDENT'); 
+  const [position, setPosition] = useState('GOVERNOR');
   const [busy, setBusy] = useState(false);
 
-  const candidatesApiRes = useApi(
-    () => electionId ? candidatesApi.list(electionId).then(r => r.data.candidates || []) : Promise.resolve([]),
-    [electionId],
-    { initial: [] }
-  );
+  // 1. Load Elections and Parties on mount
+  useEffect(() => {
+    async function init() {
+      try {
+        const elRes = await api.get('/elections');
+        // Safely extract array
+        const elData = Array.isArray(elRes.data) ? elRes.data : (elRes.data.elections || []);
+        setElections(elData);
+
+        const pRes = await api.get('/parties');
+        // Safely extract array
+        const pData = Array.isArray(pRes.data) ? pRes.data : (pRes.data.parties || []);
+        setParties(pData);
+      } catch (err) {
+        setError('Failed to load elections or parties');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    init();
+  }, []);
+
+  // 2. Load Candidates when an Election is selected
+  useEffect(() => {
+    if (!electionId) { setCandidates([]); return; }
+    async function loadCandidates() {
+      try {
+        const res = await api.get('/candidates', { params: { election: electionId } });
+        const cData = Array.isArray(res.data) ? res.data : (res.data.candidates || []);
+        setCandidates(cData);
+      } catch (err) {
+        console.error('Failed to load candidates', err);
+      }
+    }
+    loadCandidates();
+  }, [electionId]);
 
   async function handleCreate(e) {
     e.preventDefault();
     setBusy(true);
     try {
-      await candidatesApi.create({ 
+      await api.post('/candidates', { 
         election: electionId, 
         party: partyId, 
         name, 
@@ -35,13 +67,20 @@ export default function CandidatesPage() {
       toast.success('Candidate added successfully');
       setName(''); 
       setPartyId('');
-      candidatesApiRes.refetch();
+      
+      // Refresh candidates list
+      const res = await api.get('/candidates', { params: { election: electionId } });
+      const cData = Array.isArray(res.data) ? res.data : (res.data.candidates || []);
+      setCandidates(cData);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to add candidate');
     } finally { 
       setBusy(false); 
     }
   }
+
+  if (loading) return <div className="p-8 text-center text-slate-500">Loading...</div>;
+  if (error) return <div className="p-8 text-center text-red-600">{error}</div>;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
@@ -51,8 +90,7 @@ export default function CandidatesPage() {
         <label className="label">Select Election to view/add candidates</label>
         <select className="input max-w-md" value={electionId} onChange={e => setElectionId(e.target.value)}>
           <option value="">Select election…</option>
-          {/* Added || [] safety here */}
-          {(electionsApiRes.data || []).map(el => (
+          {elections.map(el => (
             <option key={el._id} value={el._id}>{el.title}</option>
           ))}
         </select>
@@ -67,8 +105,7 @@ export default function CandidatesPage() {
                 <label className="label">Political Party</label>
                 <select required className="input" value={partyId} onChange={e => setPartyId(e.target.value)}>
                   <option value="">Select party…</option>
-                  {/* Added || [] safety here */}
-                  {(partiesApiRes.data || []).map(p => (
+                  {parties.map(p => (
                     <option key={p._id} value={p._id}>{p.code} - {p.name}</option>
                   ))}
                 </select>
@@ -98,10 +135,9 @@ export default function CandidatesPage() {
           <div className="card overflow-hidden">
             <div className="card-header">
               <h2 className="text-base font-semibold">Registered Candidates</h2>
-              <span className="text-xs text-slate-500">{(candidatesApiRes.data || []).length} candidates</span>
+              <span className="text-xs text-slate-500">{candidates.length} candidates</span>
             </div>
-            {/* Added || [] safety here */}
-            {(candidatesApiRes.data || []).length === 0 ? (
+            {candidates.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">No candidates yet. Add one above.</div>
             ) : (
               <table className="w-full text-sm">
@@ -113,7 +149,7 @@ export default function CandidatesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {(candidatesApiRes.data || []).map(c => (
+                  {candidates.map(c => (
                     <tr key={c._id}>
                       <td className="px-4 py-3 font-medium text-slate-900 flex items-center gap-2">
                         <Users className="h-4 w-4 text-slate-400" />
