@@ -1,18 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, MapPin, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useApi } from '@/hooks/useApi';
-import api, { collationApi } from '@/services/api';
+import api, { collationApi, resultsApi } from '@/services/api';
 import PartyBar from '@/components/PartyBar';
 import ReportingRing from '@/components/ReportingRing';
 import LiveMap from '@/components/LiveMap';
-import { resultsApi } from '@/services/api';
 
 export default function DashboardState() {
   const { code } = useParams();
   const stateCode = code?.toUpperCase();
   const [searchParams, setSearchParams] = useSearchParams();
   const electionId = searchParams.get('election') || '';
+
+  // ⬇️ NEW: State for live GPS results
+  const [liveResults, setLiveResults] = useState([]);
 
   // Election picker
   const electionsApi = useApi(
@@ -30,6 +32,20 @@ export default function DashboardState() {
       setSearchParams(next, { replace: true });
     }
   }, [electionId, elections, searchParams, setSearchParams]);
+
+  // ⬇️ NEW: Fetch live results with GPS for this state
+  useEffect(() => {
+    if (!electionId) return;
+    resultsApi.list({ election: electionId, limit: 100 })
+      .then((res) => {
+        // Only keep results that actually have GPS data attached
+        const withGps = (res.data.results || []).filter(
+          (r) => r.evidence?.gps?.lat && r.evidence?.gps?.lng
+        );
+        setLiveResults(withGps);
+      })
+      .catch((err) => console.error('Failed to load live map data', err));
+  }, [electionId]);
 
   const stateApi = useApi(
     () =>
@@ -97,6 +113,16 @@ export default function DashboardState() {
 
       {data && (
         <>
+          {/* ⬇️ NEW: Live GPS Map */}
+          {liveResults.length > 0 && (
+            <div>
+              <h2 className="mb-2 text-sm font-semibold text-slate-700">
+                Live Agent Locations ({liveResults.length} PUs reporting)
+              </h2>
+              <LiveMap results={liveResults} />
+            </div>
+          )}
+
           {/* Summary */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <SummaryCard
