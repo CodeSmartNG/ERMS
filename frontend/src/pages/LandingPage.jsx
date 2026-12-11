@@ -19,7 +19,8 @@ export default function LandingPage() {
           <div className="bg-brand-500 p-2 rounded-lg">
             <ShieldCheck className="h-6 w-6 text-white" />
           </div>
-          <span className="text-white font-bold text-xl tracking-tight">ERMS</span>
+          {/* ⬇️ UPDATED: Kaventra branding in the navbar */}
+          <span className="text-white font-bold text-xl tracking-tight">Kaventra ERMS</span>
         </div>
         <div>
           <Link 
@@ -64,7 +65,7 @@ export default function LandingPage() {
       <section id="features" className="max-w-7xl mx-auto px-6 py-20 border-t border-white/5">
         <div className="text-center mb-16">
           <h2 className="text-2xl md:text-3xl font-bold text-white">Built for Election Integrity</h2>
-          <p className="mt-2 text-slate-400">Why agents and party leaders trust ERMS.</p>
+          <p className="mt-2 text-slate-400">Why agents and party leaders trust Kaventra ERMS.</p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
@@ -138,7 +139,8 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-white/5 py-8 text-center text-sm text-slate-500">
-        <p>© {new Date().getFullYear()} CodeSmartNG. All rights reserved.</p>
+        {/* ⬇️ UPDATED: Kaventra Technologies in the footer */}
+        <p>© {new Date().getFullYear()} Kaventra Technologies. All rights reserved.</p>
         <p className="mt-1">Secure Election Infrastructure for Nigeria.</p>
       </footer>
     </div>
