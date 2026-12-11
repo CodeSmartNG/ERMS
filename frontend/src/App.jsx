@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom';
 
 import { useEffect } from 'react';
+import LandingPage from './pages/LandingPage';
 
 import { useAuth } from './context/AuthContext';
 import { HOME_BY_ROLE, ROLES } from './utils/roles';
