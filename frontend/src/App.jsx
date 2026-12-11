@@ -245,22 +245,20 @@ export default function App() {
             DEFAULT ROUTE
         ------------------------------------------------- */}
 
-        <Route
-          path="/"
-          element={
-            isAuthenticated ? (
-              <Navigate
-                to={HOME_BY_ROLE[user?.role] || '/'}
-                replace
-              />
-            ) : (
-              <Navigate
-                to="/login"
-                replace
-              />
-            )
-          }
-        />
+       <Route
+  path="/"
+  element={
+    isAuthenticated ? (
+      <Navigate
+        to={HOME_BY_ROLE[user?.role] || '/'}
+        replace
+      />
+    ) : (
+      <LandingPage />
+    )
+  }
+/>
+        
 
         {/* -------------------------------------------------
             404
